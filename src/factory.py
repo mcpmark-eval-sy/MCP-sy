@@ -4,21 +4,23 @@ MCP Service Factory for MCPBench
 =================================
 
 This module provides a simplified factory pattern for creating service-specific managers
-and configurations for different MCP services like Notion, GitHub, and PostgreSQL.
+with centralized configuration management.
 
-Uses a generic factory with service components registration to reduce code duplication.
+Features:
+- Generic factory with service components registration
+- Centralized configuration with validation
+- Support for env vars, config files, and defaults
+- Backward compatibility maintained
 """
 
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Type
 
-from dotenv import load_dotenv
-
 from src.base.login_helper import BaseLoginHelper
 from src.base.state_manager import BaseStateManager
 from src.base.task_manager import BaseTaskManager
+from src.config.config_schema import ConfigRegistry
 from src.logger import get_logger
 
 # Initialize logger
@@ -32,120 +34,53 @@ class ServiceComponents:
     state_manager_class: Type[BaseStateManager]
     login_helper_class: Type[BaseLoginHelper]
     
-    # Configuration factory functions
-    task_manager_config: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None
-    state_manager_config: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None
-    login_helper_config: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None
-
-
-class ServiceConfig:
-    """Enhanced configuration container that supports schema validation."""
-    
-    def __init__(
-        self,
-        service_name: str,
-        env_vars: Dict[str, str],
-        defaults: Optional[Dict[str, Any]] = None,
-    ):
-        self.service_name = service_name
-        self.env_vars = env_vars
-        self.defaults = defaults or {}
-        
-        # Load environment variables from .mcp_env file
-        load_dotenv(dotenv_path=".mcp_env", override=False)
-        
-        # Load all configured environment variables
-        self.config = {}
-        for key, env_var in env_vars.items():
-            value = os.getenv(env_var, self.defaults.get(key))
-            if value is None and key not in self.defaults:
-                raise ValueError(f"Missing required environment variable: {env_var} for {key}")
-            self.config[key] = value
-        
-        # Add defaults that weren't in env_vars
-        for key, value in self.defaults.items():
-            if key not in self.config:
-                self.config[key] = value
-        
-        # Special handling for primary API key
-        self.api_key = self.config.get("api_key")
-    
-    def validate(self) -> bool:
-        """Validate the configuration."""
-        # Override in subclasses for specific validation
-        return True
+    # Configuration adapter functions
+    task_manager_adapter: Optional[Callable[[dict], dict]] = None
+    state_manager_adapter: Optional[Callable[[dict], dict]] = None
+    login_helper_adapter: Optional[Callable[[dict], dict]] = None
 
 
 class GenericServiceFactory:
-    """Generic factory that creates service components based on registered configurations."""
+    """Generic factory that creates service components with centralized config."""
     
-    def __init__(self, components: ServiceComponents, config: ServiceConfig):
+    def __init__(self, components: ServiceComponents, service_name: str):
         self.components = components
-        self.config = config
+        self.service_name = service_name
+        self.config = ConfigRegistry.get_config(service_name)
     
     def create_task_manager(self, **kwargs) -> BaseTaskManager:
-        """Create task manager with merged configuration."""
-        if self.components.task_manager_config:
-            kwargs = {**kwargs, **self.components.task_manager_config(self.config.config)}
+        """Create task manager with configuration."""
+        config_dict = self.config.get_all()
+        
+        if self.components.task_manager_adapter:
+            adapted_config = self.components.task_manager_adapter(config_dict)
+            kwargs = {**kwargs, **adapted_config}
+        
         return self.components.task_manager_class(**kwargs)
     
     def create_state_manager(self, **kwargs) -> BaseStateManager:
-        """Create state manager with merged configuration."""
-        if self.components.state_manager_config:
-            kwargs = {**kwargs, **self.components.state_manager_config(self.config.config)}
+        """Create state manager with configuration."""
+        config_dict = self.config.get_all()
+        
+        if self.components.state_manager_adapter:
+            adapted_config = self.components.state_manager_adapter(config_dict)
+            kwargs = {**kwargs, **adapted_config}
+        
         return self.components.state_manager_class(**kwargs)
     
     def create_login_helper(self, **kwargs) -> BaseLoginHelper:
-        """Create login helper with merged configuration."""
-        if self.components.login_helper_config:
-            kwargs = {**kwargs, **self.components.login_helper_config(self.config.config)}
+        """Create login helper with configuration."""
+        config_dict = self.config.get_all()
+        
+        if self.components.login_helper_adapter:
+            adapted_config = self.components.login_helper_adapter(config_dict)
+            kwargs = {**kwargs, **adapted_config}
+        
         return self.components.login_helper_class(**kwargs)
 
 
 class ServiceRegistry:
     """Central registry for all MCP services."""
-    
-    # Service configurations
-    SERVICE_CONFIGS = {
-        "notion": {
-            "env_vars": {
-                "source_api_key": "SOURCE_NOTION_API_KEY",
-                "eval_api_key": "EVAL_NOTION_API_KEY",
-                "eval_parent_page_title": "EVAL_PARENT_PAGE_TITLE",
-                "playwright_browser": "PLAYWRIGHT_BROWSER",
-                "playwright_headless": "PLAYWRIGHT_HEADLESS",
-            },
-            "defaults": {
-                "playwright_browser": "chromium",
-                "playwright_headless": "true",
-            }
-        },
-        "github": {
-            "env_vars": {
-                "api_key": "GITHUB_TOKEN",
-            },
-            "defaults": {}
-        },
-        "filesystem": {
-            "env_vars": {
-                "test_root": "FILESYSTEM_TEST_ROOT",
-            },
-            "defaults": {}
-        },
-        "postgres": {
-            "env_vars": {
-                "api_key": "POSTGRES_PASSWORD",
-                "host": "POSTGRES_HOST",
-                "port": "POSTGRES_PORT",
-                "database": "POSTGRES_DATABASE",
-                "username": "POSTGRES_USERNAME",
-            },
-            "defaults": {
-                "host": "localhost",
-                "port": "5432",
-            }
-        },
-    }
     
     # Service components (lazy-loaded)
     _components: Dict[str, ServiceComponents] = {}
@@ -165,15 +100,15 @@ class ServiceRegistry:
                 task_manager_class=NotionTaskManager,
                 state_manager_class=NotionStateManager,
                 login_helper_class=NotionLoginHelper,
-                state_manager_config=lambda cfg: {
+                state_manager_adapter=lambda cfg: {
                     "source_notion_key": cfg["source_api_key"],
                     "eval_notion_key": cfg["eval_api_key"],
-                    "headless": cfg["playwright_headless"] == "true",
+                    "headless": cfg["playwright_headless"],
                     "browser": cfg["playwright_browser"],
                     "eval_parent_page_title": cfg["eval_parent_page_title"],
                 },
-                login_helper_config=lambda cfg: {
-                    "headless": cfg["playwright_headless"] == "true",
+                login_helper_adapter=lambda cfg: {
+                    "headless": cfg["playwright_headless"],
                     "browser": cfg["playwright_browser"],
                 }
             )
@@ -187,13 +122,13 @@ class ServiceRegistry:
                 task_manager_class=GitHubTaskManager,
                 state_manager_class=GitHubStateManager,
                 login_helper_class=GitHubLoginHelper,
-                state_manager_config=lambda cfg: {
+                state_manager_adapter=lambda cfg: {
                     "github_token": cfg["api_key"],
-                    "base_repo_owner": "mcpbench",
-                    "base_repo_name": "eval-dev-quality",
-                    "fork_owner": "mcpbench-eval",
+                    "base_repo_owner": cfg["base_repo_owner"],
+                    "base_repo_name": cfg["base_repo_name"],
+                    "fork_owner": cfg["fork_owner"],
                 },
-                login_helper_config=lambda cfg: {
+                login_helper_adapter=lambda cfg: {
                     "token": cfg["api_key"],
                 }
             )
@@ -207,8 +142,9 @@ class ServiceRegistry:
                 task_manager_class=FilesystemTaskManager,
                 state_manager_class=FilesystemStateManager,
                 login_helper_class=FilesystemLoginHelper,
-                state_manager_config=lambda cfg: {
-                    "test_root": Path(cfg["test_root"]) if cfg.get("test_root") else None,
+                state_manager_adapter=lambda cfg: {
+                    "test_root": cfg["test_root"],
+                    "cleanup_on_exit": cfg["cleanup_on_exit"],
                 }
             )
         
@@ -223,33 +159,28 @@ class ServiceRegistry:
         return components
     
     @classmethod
-    def create_service_config(cls, service_name: str) -> ServiceConfig:
-        """Create service configuration."""
-        if service_name not in cls.SERVICE_CONFIGS:
-            raise ValueError(f"Unknown service: {service_name}")
-        
-        config_def = cls.SERVICE_CONFIGS[service_name]
-        return ServiceConfig(
-            service_name=service_name,
-            env_vars=config_def["env_vars"],
-            defaults=config_def["defaults"]
-        )
-    
-    @classmethod
     def create_factory(cls, service_name: str) -> GenericServiceFactory:
         """Create a factory for the specified service."""
-        config = cls.create_service_config(service_name)
         components = cls.register_components(service_name)
-        return GenericServiceFactory(components, config)
+        return GenericServiceFactory(components, service_name)
 
 
 class MCPServiceFactory:
-    """Main factory interface - simplified implementation."""
+    """Main factory interface with centralized configuration."""
     
     @classmethod
-    def create_service_config(cls, service_name: str) -> ServiceConfig:
-        """Create service configuration."""
-        return ServiceRegistry.create_service_config(service_name)
+    def create_service_config(cls, service_name: str):
+        """Create service configuration (backward compatible)."""
+        config = ConfigRegistry.get_config(service_name)
+        
+        # Create a backward-compatible ServiceConfig-like object
+        class ServiceConfigCompat:
+            def __init__(self, service_name: str, config_dict: dict):
+                self.service_name = service_name
+                self.config = config_dict
+                self.api_key = config_dict.get("api_key")
+        
+        return ServiceConfigCompat(service_name, config.get_all())
     
     @classmethod
     def create_task_manager(cls, service_name: str, **kwargs) -> BaseTaskManager:
@@ -268,3 +199,27 @@ class MCPServiceFactory:
         """Create login helper for the specified service."""
         factory = ServiceRegistry.create_factory(service_name)
         return factory.create_login_helper(**kwargs)
+    
+    @classmethod
+    def validate_config(cls, service_name: Optional[str] = None) -> Dict[str, bool]:
+        """Validate configuration for one or all services."""
+        if service_name:
+            try:
+                ConfigRegistry.get_config(service_name)
+                return {service_name: True}
+            except Exception as e:
+                logger.error(f"Configuration validation failed for {service_name}: {e}")
+                return {service_name: False}
+        else:
+            return ConfigRegistry.validate_all()
+    
+    @classmethod
+    def export_config_template(cls, service_name: str, output_path: str) -> None:
+        """Export a configuration template for a service."""
+        ConfigRegistry.export_template(service_name, Path(output_path))
+    
+    @classmethod
+    def get_config_info(cls, service_name: str) -> dict:
+        """Get detailed configuration information for debugging."""
+        config = ConfigRegistry.get_config(service_name)
+        return config.get_debug_info()
