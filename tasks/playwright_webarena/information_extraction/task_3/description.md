@@ -1,43 +1,46 @@
-I need you to perform a comprehensive analysis of Large Language Model discussions on this forum platform and create a summary post. This analysis will help me understand the community's engagement with LLM topics.
+I'm conducting an AI research analysis and need specific data from this forum platform. Please help me gather information about AI discussions and community engagement.
 
 **Task Requirements:**
 
-1. Navigate to http://35.247.158.69:9999 and register a new account with username 'llm_analyst_2024' and password 'LLMExpert2024!'
+1. Navigate to http://34.87.32.63:9999 and Create a new account with the exact 'AIDataAnalyst2025' and password 'SecurePass123!'
 
-2. After successful registration, navigate to the MachineLearning forum (/f/MachineLearning) and analyze posts about Large Language Models:
-   - Count all posts on the first page that contain 'GPT', 'ChatGPT', or 'LLM' in their titles
+2. After logging in, navigate to the deeplearning forum and count the exact number of posts visible on the first page
 
-3. Identify the top 3 posts with the highest upvote counts from your LLM-related posts list and record their complete details
+3. Go to the MachineLearning forum and find the post titled '[P] I made a command-line tool that explains your errors using ChatGPT (link in comments)' - record its exact vote count
 
-4. Navigate to the deeplearning forum (/f/deeplearning) and go to page 2:
-   - Find the post with the most comments on page 2
-   - Record its exact title and comment count
+4. Use the search bar to search for 'transformer' and record the exact title of the third search result
 
-5. Create a new submission in the MachineLearning forum with:
-   - Title: "LLM Research Summary: GPT Discussions Analysis [2024]"
+5. In the MachineLearning forum, click on the 'Sort by: Hot' button and change it to 'New'. Navigate to page 2 of the results and find the post with the highest upvote count on that page:
+   - Record the exact post title
+   - Record the exact vote count
+   - Click through to the post and find the last comment
+   - Record the username of the last commenter
+   - Record the exact text of the last comment
+
+6. After collecting all the data, go to the MachineLearning forum and submit a new post with:
+   - Title: "MachineLearning_Extraction"
    - Body text must use EXACTLY these lines (keep the keys as-is, only replace the values after the colon):
 
 ```
-Total_LLM_Posts: [FILL_VALUE]
-Top1_Title: [FILL_VALUE]
-Top1_Upvotes: [FILL_VALUE]
-Top1_Date: [FILL_VALUE]
-Top2_Title: [FILL_VALUE]
-Top2_Upvotes: [FILL_VALUE]
-Top2_Date: [FILL_VALUE]
-Top3_Title: [FILL_VALUE]
-Top3_Upvotes: [FILL_VALUE]
-Top3_Date: [FILL_VALUE]
-Deeplearning_MostDiscussed: [FILL_VALUE]
-Deeplearning_Comments: [FILL_VALUE]
+Deeplearning_Post_Count: [FILL_VALUE]
+ChatGPT_Tool_Vote_Count: [FILL_VALUE]
+Transformer_Third_Result: [FILL_VALUE]
+Page2_Top_Post_Title: [FILL_VALUE]
+Page2_Top_Post_Votes: [FILL_VALUE]
+Page2_Last_Comment_Username: [FILL_VALUE]
+Page2_Last_Comment_Text: [FILL_VALUE]
 ```
 
 **Success Criteria:**
-- Account successfully created with username 'llm_analyst_2024'
-- All LLM-related posts (containing 'GPT', 'ChatGPT', or 'LLM') on MachineLearning forum first page are identified
-- Top 3 posts by upvote count are correctly identified with all details
-- Navigation to deeplearning forum page 2 is successful
-- Post with most comments on deeplearning page 2 is correctly identified
-- New submission created in MachineLearning forum with exact title
-- Submission body contains exactly 12 lines in the specified Key: Value format
+- Account successfully created with exact username 'AIDataAnalyst2025'
+- Exact count of posts on deeplearning forum first page recorded
+- Vote count of ChatGPT command-line tool post captured correctly
+- Exact title of third transformer search result recorded
+- Navigated to page 2 of MachineLearning forum sorted by 'New'
+- Found the post with highest upvotes on page 2
+- Captured exact title and vote count of highest upvoted post on page 2
+- Navigated to the post and found the last comment
+- Recorded last commenter's username and exact comment text
+- Successfully submitted a new post in MachineLearning forum with title "MachineLearning_Extraction"
+- Submission body contains exactly specified Key: Value format with 7 lines
 - All data values are accurately filled based on the analysis

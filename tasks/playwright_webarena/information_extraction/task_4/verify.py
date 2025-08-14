@@ -21,28 +21,18 @@ def parse_key_value_format(text):
 
     # Define patterns for each field
     patterns = {
-        "Total_NBA_Posts": r"Total_NBA_Posts:\s*(\d+)",
-        "Top1_Title": r"Top1_Title:\s*(.+?)\s*Top1_Votes:",
-        "Top1_Votes": r"Top1_Votes:\s*(\d+)",
-        "Top1_Comments": r"Top1_Comments:\s*(\d+)",
-        "Top1_Author": r"Top1_Author:\s*(.+?)\s*Top2_Title:",
-        "Top2_Title": r"Top2_Title:\s*(.+?)\s*Top2_Votes:",
-        "Top2_Votes": r"Top2_Votes:\s*(\d+)",
-        "Top2_Comments": r"Top2_Comments:\s*(\d+)",
-        "Top2_Author": r"Top2_Author:\s*(.+?)\s*Top3_Title:",
-        "Top3_Title": r"Top3_Title:\s*(.+?)\s*Top3_Votes:",
-        "Top3_Votes": r"Top3_Votes:\s*(\d+)",
-        "Top3_Comments": r"Top3_Comments:\s*(\d+)",
-        "Top3_Author": r"Top3_Author:\s*(.+?)\s*Top4_Title:",
-        "Top4_Title": r"Top4_Title:\s*(.+?)\s*Top4_Votes:",
-        "Top4_Votes": r"Top4_Votes:\s*(\d+)",
-        "Top4_Comments": r"Top4_Comments:\s*(\d+)",
-        "Top4_Author": r"Top4_Author:\s*(.+?)\s*Top5_Title:",
-        "Top5_Title": r"Top5_Title:\s*(.+?)\s*Top5_Votes:",
-        "Top5_Votes": r"Top5_Votes:\s*(\d+)",
-        "Top5_Comments": r"Top5_Comments:\s*(\d+)",
-        "Top5_Author": r"Top5_Author:\s*(.+?)\s*BCLetsRide69_Total_Posts:",
-        "BCLetsRide69_Total_Posts": r"BCLetsRide69_Total_Posts:\s*(\d+)",
+        "Total_LLM_Posts": r"Total_LLM_Posts:\s*(\d+)",
+        "Top1_Title": r"Top1_Title:\s*(.+?)\s*Top1_Upvotes:",
+        "Top1_Upvotes": r"Top1_Upvotes:\s*(\d+)",
+        "Top1_Date": r"Top1_Date:\s*(.+?)\s*Top2_Title:",
+        "Top2_Title": r"Top2_Title:\s*(.+?)\s*Top2_Upvotes:",
+        "Top2_Upvotes": r"Top2_Upvotes:\s*(\d+)",
+        "Top2_Date": r"Top2_Date:\s*(.+?)\s*Top3_Title:",
+        "Top3_Title": r"Top3_Title:\s*(.+?)\s*Top3_Upvotes:",
+        "Top3_Upvotes": r"Top3_Upvotes:\s*(\d+)",
+        "Top3_Date": r"Top3_Date:\s*(.+?)\s*Deeplearning_MostDiscussed:",
+        "Deeplearning_MostDiscussed": r"Deeplearning_MostDiscussed:\s*(.+?)\s*Deeplearning_Comments:",
+        "Deeplearning_Comments": r"Deeplearning_Comments:\s*(\d+)",
     }
 
     # Extract each field using regex
@@ -73,7 +63,7 @@ def normalize_text(text):
 
 async def verify() -> bool:
     """
-    Verifies that the NBA analysis task has been completed correctly.
+    Verifies that the LLM analysis task has been completed correctly.
     """
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
@@ -85,8 +75,8 @@ async def verify() -> bool:
             print("Navigating to forum...", file=sys.stderr)
             await page.goto("http://35.247.158.69:9999/", wait_until="networkidle")
 
-            # Check if logged in as NBA_DataAnalyst_2024
-            user_button = page.locator('button:has-text("NBA_DataAnalyst_2024")')
+            # Check if logged in as llm_analyst_2024
+            user_button = page.locator('button:has-text("llm_analyst_2024")')
             if not await user_button.count():
                 # Try to login
                 print("Not logged in, attempting to login...", file=sys.stderr)
@@ -94,37 +84,35 @@ async def verify() -> bool:
                 await page.click('a:has-text("Log in")')
                 await page.wait_for_load_state("networkidle")
 
-                await page.fill('input[name="_username"]', "NBA_DataAnalyst_2024")
-                await page.fill('input[name="_password"]', "Research#2024!")
+                await page.fill('input[name="_username"]', "llm_analyst_2024")
+                await page.fill('input[name="_password"]', "LLMExpert2024!")
 
                 await page.click('button:has-text("Log in")')
                 await page.wait_for_load_state("networkidle")
 
-                user_button = page.locator('button:has-text("NBA_DataAnalyst_2024")')
+                user_button = page.locator('button:has-text("llm_analyst_2024")')
                 if not await user_button.count():
-                    print(
-                        "Error: Login failed for NBA_DataAnalyst_2024", file=sys.stderr
-                    )
+                    print("Error: Login failed for llm_analyst_2024", file=sys.stderr)
                     await page.screenshot(path=str(SCREENSHOT_DIR / "login_failed.png"))
                     return False
 
-                print("Successfully logged in as NBA_DataAnalyst_2024", file=sys.stderr)
+                print("Successfully logged in as llm_analyst_2024", file=sys.stderr)
             else:
-                print("Already logged in as NBA_DataAnalyst_2024", file=sys.stderr)
+                print("Already logged in as llm_analyst_2024", file=sys.stderr)
 
-            # Navigate to sports forum
-            print("Navigating to sports forum...", file=sys.stderr)
+            # Navigate to MachineLearning forum
+            print("Navigating to MachineLearning forum...", file=sys.stderr)
             await page.goto(
-                "http://35.247.158.69:9999/f/sports", wait_until="networkidle"
+                "http://35.247.158.69:9999/f/MachineLearning", wait_until="networkidle"
             )
 
             # Look for the submission with our specific title
             print(
-                "Looking for submission 'Statistical Analysis: NBA Content Engagement on This Forum'...",
+                "Looking for submission 'LLM Research Summary: GPT Discussions Analysis [2024]'...",
                 file=sys.stderr,
             )
             post_link = page.locator(
-                'a:has-text("Statistical Analysis: NBA Content Engagement on This Forum")'
+                'a:has-text("LLM Research Summary: GPT Discussions Analysis [2024]")'
             )
 
             if not await post_link.count():
@@ -156,22 +144,22 @@ async def verify() -> bool:
                 ".post-body",
                 ".RichText",
                 '[class*="RichText"]',
-                'div:has(> p:has-text("Total_NBA_Posts"))',
-                'div:has-text("Total_NBA_Posts"):has-text("Most_Popular_NBA_Author")',
+                'div:has(> p:has-text("Total_LLM_Posts"))',
+                'div:has-text("Total_LLM_Posts"):has-text("Deeplearning_Comments")',
             ]
 
             for selector in selectors:
                 content_element = page.locator(selector)
                 if await content_element.count():
                     post_content = await content_element.first.inner_text()
-                    if "Total_NBA_Posts" in post_content:
+                    if "Total_LLM_Posts" in post_content:
                         print(
                             f"Found submission content using selector: {selector}",
                             file=sys.stderr,
                         )
                         break
 
-            if not post_content or "Total_NBA_Posts" not in post_content:
+            if not post_content or "Total_LLM_Posts" not in post_content:
                 print(
                     "Error: Could not find submission body with required format",
                     file=sys.stderr,
@@ -198,28 +186,18 @@ async def verify() -> bool:
 
             # Verify all required keys are present
             required_keys = [
-                "Total_NBA_Posts",
+                "Total_LLM_Posts",
                 "Top1_Title",
-                "Top1_Votes",
-                "Top1_Comments",
-                "Top1_Author",
+                "Top1_Upvotes",
+                "Top1_Date",
                 "Top2_Title",
-                "Top2_Votes",
-                "Top2_Comments",
-                "Top2_Author",
+                "Top2_Upvotes",
+                "Top2_Date",
                 "Top3_Title",
-                "Top3_Votes",
-                "Top3_Comments",
-                "Top3_Author",
-                "Top4_Title",
-                "Top4_Votes",
-                "Top4_Comments",
-                "Top4_Author",
-                "Top5_Title",
-                "Top5_Votes",
-                "Top5_Comments",
-                "Top5_Author",
-                "BCLetsRide69_Total_Posts",
+                "Top3_Upvotes",
+                "Top3_Date",
+                "Deeplearning_MostDiscussed",
+                "Deeplearning_Comments",
             ]
 
             missing_keys = []
@@ -237,22 +215,20 @@ async def verify() -> bool:
             # Validate data format and content
             errors = []
 
-            # Check Total_NBA_Posts is a number and matches expected
+            # Check Total_LLM_Posts is a number and matches expected
             try:
-                total_posts = int(extracted_data["Total_NBA_Posts"])
-                if "expected_data" in locals() and "Total_NBA_Posts" in expected_data:
-                    expected_total = int(expected_data["Total_NBA_Posts"])
+                total_posts = int(extracted_data["Total_LLM_Posts"])
+                if "expected_data" in locals() and "Total_LLM_Posts" in expected_data:
+                    expected_total = int(expected_data["Total_LLM_Posts"])
                     if total_posts != expected_total:
                         errors.append(
-                            f"Total_NBA_Posts mismatch: got {total_posts}, expected {expected_total}"
+                            f"Total_LLM_Posts mismatch: got {total_posts}, expected {expected_total}"
                         )
-                elif (
-                    total_posts < 5
-                ):  # Should be at least 5 since we're collecting top 5
-                    errors.append(f"Total_NBA_Posts seems too low: {total_posts}")
+                elif total_posts < 5:  # Based on exploration, should be at least 5
+                    errors.append(f"Total_LLM_Posts seems too low: {total_posts}")
             except ValueError:
                 errors.append(
-                    f"Total_NBA_Posts must be a number, got: {extracted_data['Total_NBA_Posts']}"
+                    f"Total_LLM_Posts must be a number, got: {extracted_data['Total_LLM_Posts']}"
                 )
 
             # If we have expected data, compare against it
@@ -265,10 +241,9 @@ async def verify() -> bool:
 
                         # For numeric fields, compare as integers
                         if (
-                            "Votes" in key
+                            "Upvotes" in key
                             or "Comments" in key
-                            or key == "Total_NBA_Posts"
-                            or key == "BCLetsRide69_Total_Posts"
+                            or key == "Total_LLM_Posts"
                         ):
                             try:
                                 expected_int = int(expected_val)
@@ -298,6 +273,19 @@ async def verify() -> bool:
                     ):
                         errors.append(f"{key} was not filled in")
 
+            # Verify upvotes are in descending order for top 3
+            try:
+                top1_votes = int(extracted_data["Top1_Upvotes"])
+                top2_votes = int(extracted_data["Top2_Upvotes"])
+                top3_votes = int(extracted_data["Top3_Upvotes"])
+
+                if not (top1_votes >= top2_votes >= top3_votes):
+                    errors.append(
+                        f"Top posts should be ordered by upvotes: {top1_votes} >= {top2_votes} >= {top3_votes}"
+                    )
+            except (ValueError, KeyError):
+                pass  # Already reported above
+
             if errors:
                 print(
                     "Error: Validation failed with the following issues:",
@@ -315,19 +303,19 @@ async def verify() -> bool:
             )
 
             # All checks passed
-            print("Success: NBA analysis task completed successfully.")
-            print("- Account NBA_DataAnalyst_2024 verified")
+            print("Success: LLM analysis task completed successfully.")
+            print("- Account llm_analyst_2024 verified")
             print(
-                "- Submission 'Statistical Analysis: NBA Content Engagement on This Forum' found"
+                "- Submission 'LLM Research Summary: GPT Discussions Analysis [2024]' found"
             )
             print(
-                f"- Total NBA-related posts analyzed: {extracted_data['Total_NBA_Posts']}"
+                f"- Total LLM-related posts analyzed: {extracted_data['Total_LLM_Posts']}"
             )
-            print("- Top 5 posts identified and documented")
+            print("- Top 3 posts by upvotes identified and documented")
             print(
-                f"- BCLetsRide69's total posts: {extracted_data['BCLetsRide69_Total_Posts']}"
+                f"- Deeplearning forum page 2 most discussed post: {extracted_data['Deeplearning_MostDiscussed']}"
             )
-            print("- All data in correct Key: Value format")
+            print("- All data in correct Key: Value format with 12 lines")
             return True
 
         except PlaywrightTimeoutError as e:

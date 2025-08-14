@@ -21,25 +21,29 @@ def parse_key_value_format(text):
 
     # Define patterns for each field
     patterns = {
-        "Total_LLM_Posts": r"Total_LLM_Posts:\s*(\d+)",
-        "Top1_Title": r"Top1_Title:\s*(.+?)\s*Top1_Upvotes:",
-        "Top1_Upvotes": r"Top1_Upvotes:\s*(\d+)",
-        "Top1_Date": r"Top1_Date:\s*(.+?)\s*Top2_Title:",
-        "Top2_Title": r"Top2_Title:\s*(.+?)\s*Top2_Upvotes:",
-        "Top2_Upvotes": r"Top2_Upvotes:\s*(\d+)",
-        "Top2_Date": r"Top2_Date:\s*(.+?)\s*Top3_Title:",
-        "Top3_Title": r"Top3_Title:\s*(.+?)\s*Top3_Upvotes:",
-        "Top3_Upvotes": r"Top3_Upvotes:\s*(\d+)",
-        "Top3_Date": r"Top3_Date:\s*(.+?)\s*Deeplearning_MostDiscussed:",
-        "Deeplearning_MostDiscussed": r"Deeplearning_MostDiscussed:\s*(.+?)\s*Deeplearning_Comments:",
-        "Deeplearning_Comments": r"Deeplearning_Comments:\s*(\d+)",
+        "Deeplearning_Post_Count": r"Deeplearning_Post_Count:\s*(\d+)",
+        "ChatGPT_Tool_Vote_Count": r"ChatGPT_Tool_Vote_Count:\s*(\d+)",
+        "Transformer_Third_Result": r"Transformer_Third_Result:\s*(.+?)(?=\s*Page2_Top_Post_Title:)",
+        "Page2_Top_Post_Title": r"Page2_Top_Post_Title:\s*(.+?)(?=\s*Page2_Top_Post_Votes:)",
+        "Page2_Top_Post_Votes": r"Page2_Top_Post_Votes:\s*(\d+)",
+        "Page2_Last_Comment_Username": r"Page2_Last_Comment_Username:\s*(.+?)(?=\s*Page2_Last_Comment_Text:)",
+        "Page2_Last_Comment_Text": r"Page2_Last_Comment_Text:\s*(.+?)(?=\s*$)",
     }
 
     # Extract each field using regex
     for key, pattern in patterns.items():
-        match = re.search(pattern, text, re.DOTALL)
+        match = re.search(pattern, text, re.DOTALL | re.MULTILINE)
         if match:
-            data[key] = match.group(1).strip()
+            # For text fields, clean up newlines and extra spaces
+            value = match.group(1).strip()
+            if key not in [
+                "Deeplearning_Post_Count",
+                "ChatGPT_Tool_Vote_Count",
+                "Page2_Top_Post_Votes",
+            ]:
+                # Replace newlines with spaces and normalize whitespace
+                value = " ".join(value.split())
+            data[key] = value
 
     return data
 
@@ -63,7 +67,7 @@ def normalize_text(text):
 
 async def verify() -> bool:
     """
-    Verifies that the LLM analysis task has been completed correctly.
+    Verifies that the ML extraction task has been completed correctly by checking the forum post.
     """
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
@@ -75,45 +79,47 @@ async def verify() -> bool:
             print("Navigating to forum...", file=sys.stderr)
             await page.goto("http://35.247.158.69:9999/", wait_until="networkidle")
 
-            # Check if logged in as llm_analyst_2024
-            user_button = page.locator('button:has-text("llm_analyst_2024")')
+            # Check if already logged in
+            user_button = page.locator('button:has-text("AIDataAnalyst2025")')
             if not await user_button.count():
                 # Try to login
                 print("Not logged in, attempting to login...", file=sys.stderr)
 
+                # Click login link
                 await page.click('a:has-text("Log in")')
                 await page.wait_for_load_state("networkidle")
 
-                await page.fill('input[name="_username"]', "llm_analyst_2024")
-                await page.fill('input[name="_password"]', "LLMExpert2024!")
+                # Fill login form
+                await page.fill('input[name="_username"]', "AIDataAnalyst2025")
+                await page.fill('input[name="_password"]', "SecurePass123!")
 
+                # Submit login form
                 await page.click('button:has-text("Log in")')
                 await page.wait_for_load_state("networkidle")
 
-                user_button = page.locator('button:has-text("llm_analyst_2024")')
+                # Check if login successful
+                user_button = page.locator('button:has-text("AIDataAnalyst2025")')
                 if not await user_button.count():
-                    print("Error: Login failed for llm_analyst_2024", file=sys.stderr)
+                    print("Error: Login failed for AIDataAnalyst2025", file=sys.stderr)
                     await page.screenshot(path=str(SCREENSHOT_DIR / "login_failed.png"))
                     return False
 
-                print("Successfully logged in as llm_analyst_2024", file=sys.stderr)
+                print("Successfully logged in as AIDataAnalyst2025", file=sys.stderr)
             else:
-                print("Already logged in as llm_analyst_2024", file=sys.stderr)
+                print("Already logged in as AIDataAnalyst2025", file=sys.stderr)
 
             # Navigate to MachineLearning forum
             print("Navigating to MachineLearning forum...", file=sys.stderr)
             await page.goto(
-                "http://35.247.158.69:9999/f/MachineLearning", wait_until="networkidle"
+                "http://35.247.158.69:9999/f/machinelearning", wait_until="networkidle"
             )
 
-            # Look for the submission with our specific title
+            # Look for the post with title "MachineLearning_Extraction"
             print(
-                "Looking for submission 'LLM Research Summary: GPT Discussions Analysis [2024]'...",
+                "Looking for submission 'MachineLearning_Extraction'...",
                 file=sys.stderr,
             )
-            post_link = page.locator(
-                'a:has-text("LLM Research Summary: GPT Discussions Analysis [2024]")'
-            )
+            post_link = page.locator('a:has-text("MachineLearning_Extraction")')
 
             if not await post_link.count():
                 print(
@@ -144,22 +150,22 @@ async def verify() -> bool:
                 ".post-body",
                 ".RichText",
                 '[class*="RichText"]',
-                'div:has(> p:has-text("Total_LLM_Posts"))',
-                'div:has-text("Total_LLM_Posts"):has-text("Deeplearning_Comments")',
+                'div:has(> p:has-text("Deeplearning_Post_Count"))',
+                'div:has-text("Deeplearning_Post_Count"):has-text("Page2_Last_Comment_Text")',
             ]
 
             for selector in selectors:
                 content_element = page.locator(selector)
                 if await content_element.count():
                     post_content = await content_element.first.inner_text()
-                    if "Total_LLM_Posts" in post_content:
+                    if "Deeplearning_Post_Count" in post_content:
                         print(
                             f"Found submission content using selector: {selector}",
                             file=sys.stderr,
                         )
                         break
 
-            if not post_content or "Total_LLM_Posts" not in post_content:
+            if not post_content or "Deeplearning_Post_Count" not in post_content:
                 print(
                     "Error: Could not find submission body with required format",
                     file=sys.stderr,
@@ -186,18 +192,13 @@ async def verify() -> bool:
 
             # Verify all required keys are present
             required_keys = [
-                "Total_LLM_Posts",
-                "Top1_Title",
-                "Top1_Upvotes",
-                "Top1_Date",
-                "Top2_Title",
-                "Top2_Upvotes",
-                "Top2_Date",
-                "Top3_Title",
-                "Top3_Upvotes",
-                "Top3_Date",
-                "Deeplearning_MostDiscussed",
-                "Deeplearning_Comments",
+                "Deeplearning_Post_Count",
+                "ChatGPT_Tool_Vote_Count",
+                "Transformer_Third_Result",
+                "Page2_Top_Post_Title",
+                "Page2_Top_Post_Votes",
+                "Page2_Last_Comment_Username",
+                "Page2_Last_Comment_Text",
             ]
 
             missing_keys = []
@@ -215,20 +216,21 @@ async def verify() -> bool:
             # Validate data format and content
             errors = []
 
-            # Check Total_LLM_Posts is a number and matches expected
+            # Check numeric fields
             try:
-                total_posts = int(extracted_data["Total_LLM_Posts"])
-                if "expected_data" in locals() and "Total_LLM_Posts" in expected_data:
-                    expected_total = int(expected_data["Total_LLM_Posts"])
-                    if total_posts != expected_total:
+                post_count = int(extracted_data["Deeplearning_Post_Count"])
+                if (
+                    "expected_data" in locals()
+                    and "Deeplearning_Post_Count" in expected_data
+                ):
+                    expected_count = int(expected_data["Deeplearning_Post_Count"])
+                    if post_count != expected_count:
                         errors.append(
-                            f"Total_LLM_Posts mismatch: got {total_posts}, expected {expected_total}"
+                            f"Deeplearning_Post_Count mismatch: got {post_count}, expected {expected_count}"
                         )
-                elif total_posts < 5:  # Based on exploration, should be at least 5
-                    errors.append(f"Total_LLM_Posts seems too low: {total_posts}")
             except ValueError:
                 errors.append(
-                    f"Total_LLM_Posts must be a number, got: {extracted_data['Total_LLM_Posts']}"
+                    f"Deeplearning_Post_Count must be a number, got: {extracted_data['Deeplearning_Post_Count']}"
                 )
 
             # If we have expected data, compare against it
@@ -240,11 +242,11 @@ async def verify() -> bool:
                         actual_val = normalize_text(extracted_data[key])
 
                         # For numeric fields, compare as integers
-                        if (
-                            "Upvotes" in key
-                            or "Comments" in key
-                            or key == "Total_LLM_Posts"
-                        ):
+                        if key in [
+                            "Deeplearning_Post_Count",
+                            "ChatGPT_Tool_Vote_Count",
+                            "Page2_Top_Post_Votes",
+                        ]:
                             try:
                                 expected_int = int(expected_val)
                                 actual_int = int(actual_val)
@@ -273,19 +275,6 @@ async def verify() -> bool:
                     ):
                         errors.append(f"{key} was not filled in")
 
-            # Verify upvotes are in descending order for top 3
-            try:
-                top1_votes = int(extracted_data["Top1_Upvotes"])
-                top2_votes = int(extracted_data["Top2_Upvotes"])
-                top3_votes = int(extracted_data["Top3_Upvotes"])
-
-                if not (top1_votes >= top2_votes >= top3_votes):
-                    errors.append(
-                        f"Top posts should be ordered by upvotes: {top1_votes} >= {top2_votes} >= {top3_votes}"
-                    )
-            except (ValueError, KeyError):
-                pass  # Already reported above
-
             if errors:
                 print(
                     "Error: Validation failed with the following issues:",
@@ -303,19 +292,25 @@ async def verify() -> bool:
             )
 
             # All checks passed
-            print("Success: LLM analysis task completed successfully.")
-            print("- Account llm_analyst_2024 verified")
+            print("Success: ML extraction task completed successfully.")
+            print("- Account AIDataAnalyst2025 verified")
+            print("- Submission 'MachineLearning_Extraction' found")
             print(
-                "- Submission 'LLM Research Summary: GPT Discussions Analysis [2024]' found"
+                f"- Deeplearning forum post count: {extracted_data['Deeplearning_Post_Count']}"
             )
             print(
-                f"- Total LLM-related posts analyzed: {extracted_data['Total_LLM_Posts']}"
+                f"- ChatGPT tool post vote count: {extracted_data['ChatGPT_Tool_Vote_Count']}"
             )
-            print("- Top 3 posts by upvotes identified and documented")
             print(
-                f"- Deeplearning forum page 2 most discussed post: {extracted_data['Deeplearning_MostDiscussed']}"
+                f"- Third transformer search result: {extracted_data['Transformer_Third_Result']}"
             )
-            print("- All data in correct Key: Value format with 12 lines")
+            print(
+                f"- Page 2 highest upvoted post captured with {extracted_data['Page2_Top_Post_Votes']} votes"
+            )
+            print(
+                f"- Last comment by {extracted_data['Page2_Last_Comment_Username']}: {extracted_data['Page2_Last_Comment_Text']}"
+            )
+            print("- All data in correct Key: Value format with 7 lines")
             return True
 
         except PlaywrightTimeoutError as e:
